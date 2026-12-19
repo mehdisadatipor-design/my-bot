@@ -1,13 +1,28 @@
 import telebot
 from telebot import types
 import os
+import http.server
+import socketserver
+import threading
 
-# توکن رباتت رو اینجا بذار
 API_TOKEN = '9281003141:AAGLPArOG5GrBPai75DPsXdpKJWZs3x3y0o'
 bot = telebot.TeleBot(API_TOKEN)
 
-# آدرس وب‌سرویس برای وب‌هورک (اگر روی لوکال تست می‌کنی، این بخش ساده‌تره)
-# اما برای همیشه فعال بودن، ما نیاز داریم که این اسکریپت همیشه اجرا بشه.
+# یک سرور وب ساده برای اینکه Render فکر کند پورت باز است
+class SimpleHandler(http.server.SimpleHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b'OK')
+
+def start_web_server():
+    port = int(os.environ.get('PORT', 10000))
+    with socketserver.TCPServer(("0.0.0.0", port), SimpleHandler) as httpd:
+        print(f"Serving at port {port}")
+        httpd.serve_forever()
+
+# اجرای سرور وب در یک تریاد مجزا
+threading.Thread(target=start_web_server, daemon=True).start()
 
 @bot.message_handler(commands=['start'])
 def send_welcome(message):
@@ -31,6 +46,4 @@ def echo_all(message):
 
 if __name__ == '__main__':
     print("ربات در حال اجراست...")
-    # اگر می‌خواهی روی سرور واقعی بری، خط زیر را با set_webhook جایگزین کن.
-    # فعلاً برای تست لوکال از polling استفاده می‌کنیم تا مطمئن شوی کار می‌کند:
     bot.polling(none_stop=True)
